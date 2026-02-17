@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Find Love in Your Location</title>
+<style>
+html, body {
+  margin:0;
+  padding:0;
+  width:100%;
+  height:100%;
+  font-family: Arial, sans-serif;
+  background:#f3f3f3;
+  display:flex;
+  flex-direction:column;
+}
+
+/* Topbar */
+.topbar{
+  background:#ff2e63;
+  color:#fff;
+  padding:14px;
+  text-align:center;
+  font-size:22px;
+  font-weight:bold;
+  flex-shrink:0;
+}
+
+/* Scrollable grid */
+#grid{
+  display:grid;
+  grid-template-columns:repeat(auto-fill,minmax(160px,1fr));
+  gap:12px;
+  padding:12px;
+  flex-grow:1;
+  min-height:0;
+  overflow-y:auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* Profile card */
+.card{
+  background:#fff;
+  border-radius:12px;
+  overflow:hidden;
+  box-shadow:0 2px 6px rgba(0,0,0,.2);
+}
+
+.card img{
+  width:100%;
+  height:160px;
+  object-fit:cover;
+}
+
+.info{padding:8px}
+.name{font-weight:bold}
+.active{color:green;font-size:12px}
+.location{font-size:12px;color:#555}
+
+button{
+  width:100%;
+  padding:8px;
+  border:none;
+  background:#ff2e63;
+  color:#fff;
+  border-radius:6px;
+  margin-top:6px;
+  font-weight:bold;
+}
+
+/* Overlay */
+#overlay{
+  position:fixed;
+  top:0;
+  left:0;
+  width:100%;
+  height:100%;
+  background:rgba(0,0,0,.85);
+  display:none;
+  justify-content:center;
+  align-items:center;
+  z-index:9999999;
+}
+
+#box{
+  background:#fff;
+  padding:20px;
+  border-radius:12px;
+  text-align:center;
+  max-width:320px;
+}
+
+#box img{
+  width:120px;
+  height:120px;
+  border-radius:10px;
+  object-fit:cover;
+}
+
+.register{background:#00b894;margin-top:10px}
+.close{background:#999;margin-top:6px}
+</style>
+</head>
+
+<body>
+<div class="topbar">Find Love in Your Location</div>
+<div id="grid"></div>
+
+<div id="overlay">
+  <div id="box">
+    <img id="ovImg">
+    <h3 id="ovName"></h3>
+    <p>
+      If you want to make free message video calls with this profile,
+      you need to register for free by clicking the registration button now.
+    </p>
+    <button class="register" onclick="window.location.href='https://safeoffers.pro/a/RozKiOzWhOXLZ'">
+      Register Now
+    </button>
+    <button class="close" onclick="closeBox()">Close</button>
+  </div>
+</div>
+
+<script>
+// 30 realistic profile names with surnames
+const profiles=[
+"Ava Johnson",
+"Emma Smith",
+"Olivia Brown",
+"Sophia Davis",
+"Mia Wilson",
+"Charlotte Taylor",
+"Amelia Moore",
+"Harper Anderson",
+"Evelyn Thomas",
+"Abigail Jackson",
+"Ella White",
+"Scarlett Harris",
+"Grace Martin",
+"Chloe Thompson",
+"Victoria Garcia",
+"Riley Martinez",
+"Aria Robinson",
+"Lily Clark",
+"Aubrey Rodriguez",
+"Zoey Lewis",
+"Hannah Lee",
+"Nora Walker",
+"Layla Hall",
+"Luna Allen",
+"Stella Young",
+"Hazel King",
+"Ellie Wright",
+"Violet Scott",
+"Aurora Adams",
+"Savannah Baker"
+];
+
+// 30 separate image links (replace with your own images)
+const images=[
+"https://blogger.googleusercontent.com/img/a/AVvXsEhT5PBwuCNihaLlvmRRoPJUXDioilMw_Zw1uqdHo-EInBHhlB9kmkrTr3eFuroCcTVzBAcZfF8Sa4BqZh-fsxN7-Ni8GBrBtjtDl-38bNVWpBSZvOBqH6sW1Bu1TnfbzODHz33e1S7xppXQk28eP3dosNmUcilJfwOMpinOMZMaylU_ERqR25WBe5ScC7M",
+"https://blogger.googleusercontent.com/img/a/AVvXsEi4NCBYFN1NTQyX_gfbtv81wMD1jDAPQ8Jwtheg3UU6GbWifO0gYxHoHD1cZ3hLNunqRw_FflMiHiDcLuM_PI_keOVf2LMk8cwflgqvoWyokqvJ5oZx_jHkt70y2V9U2SyzXKnzL51TeebaxCsmbVKqH-i8HoK9hPQI4ZoUzsdv3HOfzNf9BPgLIa1SrA0",
+"https://blogger.googleusercontent.com/img/a/AVvXsEj5xf3QXtyRhenNM7P0I2ShZjgYyXUXQFVGdY64rxBPU4Xmk-XDn7VF1H1p6jQfMghMxz_Ztm7prdrH7BCH5a2udk4U14VP1-a9XXXAgAfNZOhqTjCgiR3ggU7GQCz_BYuqgdilLLvPTiDxCuWtIZox7H24Rl-CJsz8LshHV7nBC57g2UkeMp-2g_8ClM8",
+"https://blogger.googleusercontent.com/img/a/AVvXsEjS9HktZ7pzPDADeQkRSdkaANgqZYtXQ7F2wvqXgd4bACmwYtQkk7--PxBabbiUQtOfR5heRp0tauZaPQiCGyrydQwDEgVwOfXm71xzQCnLBDaI5SEld2R-aecukpf9_JAr0VJbY37unqpfKymJ3K0rhG4qPMjrVDmDwR9ANkvUEeBMLIgezAqf9DxtPQY",
+"https://blogger.googleusercontent.com/img/a/AVvXsEh05Tckz1okQdRqPAcfWHsSHUtz9LCVor4MR0Sy6tZAw90NLlFVcC906alCIoyKX7NWprEtMMW5h49U6vkC3qtnhyZPu8SNW_dY--hUj9DvQ5dNR0N9a2GWc8KJFmvfUrBj_ifqcdKKTzScMimI8S2Q_VpWAhvuCu1RFGINHB1kN48JCDotopB3ywYyI3c",
+"https://blogger.googleusercontent.com/img/a/AVvXsEiQUr74oDT0aTS_C9qOLViJuxxPsXb9T3nWxVg5U1HgFRRUMz6wKsife8VR0Pk9WqQHizW9EmLaR2f5bNMGHtF768QqIJebbP6Si3dEkPrwKhbAWDNUIhEENYs-BdnLQvT7ZNVuG5gcqiBUF6JGwkIYBImF0va5oHvKLoh5UIZ9NbalWLIAipwE131gCbI",
+"https://blogger.googleusercontent.com/img/a/AVvXsEj0ji7i54iTTD0Y90j5WL-cdYDDK7q2a-Wx9U8zeIdv16YVQH0GH_1OFK51Kl2SFoU1HrLGSU_jzSBZoBK3v0KowdNsi26jv9rCLz2kiepYvAHsBFL3BPgMGkgi8vVc1M-1BvTQutj2RpAi9UV-0uC72SM2GoiHzi5HANBJ2xFlCxnYaalMj6mReGgCtvA",
+"https://blogger.googleusercontent.com/img/a/AVvXsEg4JGoxiR99_U2rzu6Ytzkr0j9e3iJMqwnjdwatzrvcFusZPWcrqOMHRzsJxfVs0IP52_1rYyhUsVHkpyN4Kag4uts9Y_DhQKvg6IS3sDz2IAlpQf0cafdP1VtWStBKeuomcwix4SDBxZNHZEGUdpXeZVRorWS7NBdD9pXSV4uez0Wn8d9wO_0f2fcUtWw",
+"https://blogger.googleusercontent.com/img/a/AVvXsEg4JGoxiR99_U2rzu6Ytzkr0j9e3iJMqwnjdwatzrvcFusZPWcrqOMHRzsJxfVs0IP52_1rYyhUsVHkpyN4Kag4uts9Y_DhQKvg6IS3sDz2IAlpQf0cafdP1VtWStBKeuomcwix4SDBxZNHZEGUdpXeZVRorWS7NBdD9pXSV4uez0Wn8d9wO_0f2fcUtWw",
+"https://blogger.googleusercontent.com/img/a/AVvXsEi_4dpH97T_dXMF2yKAZWzRw8f3zmpB15ZSK2nh2KNuKMW89woYJFEVMkDtjuLNX8G2p_YRdxbbDyz8JRt1jcy0Z0oGrhjKEBYS-oEL8W8YADKrLjecuQbdr5giqtnSG9t2VZB9CZmvx6jTO0nk8D11_BoccS4i06EYKq2PRuTvs_SrtbVsC7csVHaEvU8",
+"https://blogger.googleusercontent.com/img/a/AVvXsEj1oKfF4rHaoZ7q2bA5ZIh0jIkfK2i_5lt0LdzS3zeB-PYC36B4jcAn6FyaJWEJA9lSiLXU7lBEUwcD3yGzcSIz4yATtJhYwJzdI3pGB74SWEjOHi2L1xQkNB0YnTlPVQ9tpkji8BOWd97wNw9HYeDCnhyrZFOM-hfo7gXStw_MTSayLgyQuY5tkSJBLic",
+"https://blogger.googleusercontent.com/img/a/AVvXsEhuXNGrBdk-yMujo9t7Q1bmLKpFW7zgJYgLzjdlE-TxDsoXc3mSY3lb0Yt0r2kN8gxMqkI-j9BChpYyKKJ6hrcc-TkYAu8psTwtuBiG0WW_djklx58B0xqYN_vGc3HswIW5_v_TJrtEflHhCf_e_Kd0w8Yhnq8uXi5CPd_eY-NhbpFACBj09PYDHhhX0_E",
+"https://blogger.googleusercontent.com/img/a/AVvXsEjJmPVIS8wIjGFXZzbuskfjqnpS8YHr6UQr1_-Rbos2bvgTzFQG_sv_D2AGINEtivJckQ0GmrFMxomEr7-cJeY0LugqbYOgNc8-9fkbKmeQcc5QNHC10g4nkPSfet_wa44YOkmqgCLYHsYbDxi-G_Ya9jEH9OccHlFpcRI8fNwaLIrm8GA0lVFKTqJAels",
+"https://blogger.googleusercontent.com/img/a/AVvXsEjgnxyCht4Bqk8QYIB-Grfstl7mjvqkU-guUS4Xo9w8F3FIVW33B7GnuBvpDI-z4p7ZOITAgTc82-LmhRPoLvHXxWQKTpa3zYLEVDyC3fOFAqcJSf7qS2jr02FJnrGCroTgQ_wlHySCMCw1QyS7FINJ7BxkqkJshwZxLkksfpRlzU8I-UH1gsIR6K9G3yw",
+"https://blogger.googleusercontent.com/img/a/AVvXsEjz2oVulWTiDGgPU4EwBraFVHaqL52-V5Vz8zWYCnnUIRLJi-1eCqr0xVdDkOAzLVFzkHNDluW3GUL94t3lo80TvPX9KsmNAgw_5_7TGdizfIWNMtimno-RAc37IBUNeH9uqU76jPFlFmYfe3ccML1x0wwdFwkogO3fbKnaARaxAiXmHDfWMrt2ykBf64s",
+"https://blogger.googleusercontent.com/img/a/AVvXsEiFLFvGzrgIgtA_WwSTGM49rRMRSjHEdQoz4ZWkwRcbtkDhX3yRFYJble5Kj0yvU1ldt9rrquo-s8AZeAy3VcyhUj77cqugBUxZfbnDclPHUIQuguymSQl_bEmJ8my9sVGgzZOS3jGBUUYALg8QTBJIR6D12z1JyEdoT8xRuZAYlr6qZi7zBsjIANWP8yw",
+"https://blogger.googleusercontent.com/img/a/AVvXsEi6RrSR2hO5p_rs5BWEbbyXXFBJT8QGwG48FF0upz04UvJmur-Qvq-Er0ryXbFqme5acBtu5muwUA3EDUZ25jDh2bsjBUVFgsTHyg2_2j78W0YCYq2zbRpxRbKxLO1tdvXriXGB0HtJh1fE1aRLKwM0-lTsIeSf0x_QgA3sLXclxyPsNNqrGY5JUgmVE10",
+"https://blogger.googleusercontent.com/img/a/AVvXsEgqyDnWjEkAsA17zQTFJOR4sN9zpo2h_9mr1uGWKgpPJ_Rt6T-EprYs7vvMvcXMTchI7eEmo1VwAoF3O7obXhDsCXAKteIJucAzb2vfjjvJ8egqlRpCOqPM_qR3MYCCUfgXypTiLPP9Cq6g6IxBnA0u77PPiAGUyTkkQF4p6R81XsNrUriM4exlutZP-yI",
+"https://blogger.googleusercontent.com/img/a/AVvXsEhxaMs9mmWzqUqxjRN8HreEIrbEmrJ0jMy2v5XxfQytyCYICJ-1ioEq6INwZpWnTR-psTTwsR4YwvqUEEmTvxU-T87cyE_lDrwNyjN11r6qeFZtZqVQQ5iUpGmCVxcwSW4LqZxmEgLKO9X1Rf6jztwDZCtJKEt5hKcwlEhgcL7q8c2SpcR8sZSICNuXGFM",
+"https://blogger.googleusercontent.com/img/a/AVvXsEjKmI1E8hUPXVsjhJnvd8YqT9fM0nGY8ewCArxsfC3ww05yL4ldt6-jOHlmff76eXYSs2czcoYj6WVeJQEoPnZizg1RLtnB7nw262uUfxb01DCiuAMmMAJs0ypOGSKEjRQy872TQ-oLxFJuOuTV1L_X2mYx7V3hW0PwNgXf_H0nK2713jcuRpQ7OlJ9208",
+"https://blogger.googleusercontent.com/img/a/AVvXsEhj2VWtP78uk_xSORv62mO7Fa8qhVw-XkTwj9vDA4NqzBd8PRh_TmMWZqgNjtVVmjXKtAUQW7_6ZmsJoDxDvWsZXny0a4Srdmf42zbbAVZEhgKXdYlhNsDjdoUUBOAntuqf5jp7Ihw7Of-Mfu1MXw087FeNx2Z-LocDGTj1m7FVGdKl1ptvORFQvPKJLic",
+"https://blogger.googleusercontent.com/img/a/AVvXsEj5urwte3hIeg-6_9DMNOQmHo2JCjqS7YskHXXcoxE0ncUhtdHkXStk0Y1GrxGqc0jYzuwzQWCPVDrM32_VR3ba_VxvHGDfkaHCEP4xne4Zu7r75G2gueL11d3Y8SZc-StkkyOEpZEyjUABFdHipuj5su_-j2apffd4AIK6K30kiQdei8w3QHz-B6z8fqo",
+"https://blogger.googleusercontent.com/img/a/AVvXsEiZ1SMlDXIMdsqfotSSY1NNAboA142coSnuaNEnWTaRVrd8yWNZTA8vCkRgoAX9yMfF75zAls_2xA35j5Ib_nWI2z1lfJNiJAv2fPLqm7t1Vv4mKjtaxTIE9ZIj3GBX7Z9CIIhxy8SUalMt6O5PFWMCphaotzzeQTaJUFSFo8K7GjeD6oNvsTPk6wk4ETM",
+"https://blogger.googleusercontent.com/img/a/AVvXsEjx81mdE7zD2m4GvhGtVXoJ-cO2i0LVt6Vp6Jfx2vP_u6ZAE5z-q73bV_eunrCwqQrq5azJDPW3hS3kkySPaeE1ZErGv8PxVfs7jb9aubqa3oAGPua0QmQJUz3ksG-J9Kmw6sjC6AY-qzU78V3b44iqL3JC97R4zVY5exxqzfV4uNrGWVJoYeMQ1hHCbGw",
+"https://blogger.googleusercontent.com/img/a/AVvXsEhC0EvIHfkQz1XqudTRBzGVrvDV_FB7LFuTBiS6TKIf_sZRd6m4BfVZRddIl53KhtAM4MNGswz_TO0TI9oEVQO2WK62p_xNiDB2w0XjXOWxflIcK4EN8r24OP1eL6fmPBbVMQwyGUouwgX1tFgDw24aXK6MhNe7xoPQ5QgBkhKG4dkrv7lVWsnAaVMkjlI",
+"https://blogger.googleusercontent.com/img/a/AVvXsEinWbksbACiplYgbldApVL56DkDSrxee12REsVAbIxz11TjviKnnHyEwdnHprYuZUtyrzSkClxpDJ4HMex3Hu5ePas2-K2KgYZXobFipV34uhZS1VHm6Pv1Dc-r86Lm5qtsJ7PcTegfhGRFm73TvydlDjNkQX1liT02dUeA3XGdPnF6Zi9YvfYGZz1WSYs",
+"https://blogger.googleusercontent.com/img/a/AVvXsEh7J-bP3gzrTlrR7Il1nL_E05PTFM87zLP8VNl0K4GUQ9XVKO7EIl7JlhBRT_wy0HplkrKa27FYQ8fYE-ISoSC_ZSS9pxgYpVV6eUkBksfPVF-IOCDb6oW-IokNud6UnfWkSj8Q5PR3Z2pFKZ46ZefxbHNSRz3oI2JtWk9Bxc4M2U-z4F73oiYcX6TKmZ8",
+"https://blogger.googleusercontent.com/img/a/AVvXsEhrd4ON1Y2sQAAwszfSJLddrpvWcPpmPLK5lOlWSJhXqaSfNNHvUjnYGFgCrluBp8UU8TnD8w-1loX61IId-_XCZFcA0dDWwpSkqpKnndKiPCCpE7fPrdJ3S-6j6H7hnmfuuNzZ8sEmH3EgYMdVnPe5HmV8MpGcTxSziS0ttjbBrPqJ_nSi_73t4lbTSgA",
+"https://blogger.googleusercontent.com/img/a/AVvXsEiWU9vZWmKSmHl20UBMoBVhT_LuAbg0MbkJG2bdnWzUyVf9FHQXqRn8_TAC7-Ue3o1z5AiecujybNAQKb1ooosE4aoUdExS9S1lRmpWYwf3rhZAopSgzf1ppeU1cfTu118rTL1MH28qwXT7GDkN47TYF3ME121Lak-3g4ABh-MA8BhqWnN-HHxMZIij8Wo",
+"https://blogger.googleusercontent.com/img/a/AVvXsEiVOniXoQUoL-vzjRsqBanmjVJlgtUTpr6RoqbCPolA7MHvPkNA93GEyahOrKWc_MCGKtYO_sca2Q4EFk1ZAAuSs0w7ylDe0ZrdjgDkEgn44Xh-_gOKmnaq3AwFGzkqYRyFQUvSCwxbFvO2Aly9MnR9nCM1RU4-Qd9QxfHYJMhCcFqSFz6BLnnNGBk52oI"
+];
+
+// Generate random distance (1-50 km)
+function randomDistance(min=1,max=50){
+  return Math.floor(Math.random()*(max-min+1))+min;
+}
+
+// Render profiles
+function render(){
+  const grid=document.getElementById("grid");
+  grid.innerHTML="";
+  profiles.forEach((name,i)=>{
+    const distance=randomDistance();
+    grid.innerHTML+=`
+      <div class="card">
+        <img src="${images[i]}">
+        <div class="info">
+          <div class="name">${name}</div>
+          <div class="active">● Active now</div>
+          <div class="location">${distance} km away</div>
+          <button onclick="openBox('${name}','${images[i]}')">Message</button>
+        </div>
+      </div>`;
+  });
+}
+
+// Overlay functions
+function openBox(name,img){
+  document.getElementById("overlay").style.display="flex";
+  document.getElementById("ovName").innerText=name;
+  document.getElementById("ovImg").src=img;
+}
+function closeBox(){
+  document.getElementById("overlay").style.display="none";
+}
+
+// Initial render
+render();
+</script>
+</body>
+</html>
